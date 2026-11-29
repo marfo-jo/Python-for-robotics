@@ -18,7 +18,7 @@ export async function refBlock(ids, { open = true } = {}) {
       continue;
     }
     wrap.append(h("details", { class: "ref", open },
-      h("summary", {}, `📖 Reference: ${ref.title}`, h("span", { class: "muted" }, " (look it up, don't memorize it)")),
+      h("summary", {}, `Reference: ${ref.title}`, h("span", { class: "muted" }, " (look it up, don't memorize it)")),
       ref.example ? h("div", { class: "ref-example" }, "Example: ", h("code", {}, ref.example)) : null,
       h("table", { class: "ref-table" },
         h("tr", {}, ref.columns.map((c) => h("th", {}, c))),

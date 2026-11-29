@@ -6,7 +6,7 @@ import * as store from "./store.js";
 
 // Share of a lesson's minutes each part gets. Sums to 1.
 const PARTS = [
-  { key: "read", label: "Read + run the worked examples", embed: "example", share: 0.3 },
+  { key: "read", label: "Read and run the worked examples", embed: "example", share: 0.3 },
   { key: "predict", label: "Predict the output", embed: "predict", share: 0.1 },
   { key: "viz", label: "Visuals and traces", embed: "viz", share: 0.1 },
   { key: "challenge", label: "Challenge (hidden tests)", embed: "challenge", share: 0.25 },

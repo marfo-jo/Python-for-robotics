@@ -50,6 +50,9 @@ async function renderNav(curriculum) {
     link("#/review", [icon("review"), "Review", store.dueReviewItems().length ? h("span", { class: "nav-soon" }, `${store.dueReviewItems().length} due`) : null], current),
     link("#/sim", [icon("bot"), "Simulator"], current));
   nav.append(h("div", { class: "nav-heading" }, "Curriculum"));
+  const planned = curriculum.modules.filter((m) => m.status !== "ready");
+  const later = h("details", { class: "nav-planned", open: planned.some((m) => current.includes(`/${m.id}`)) },
+    h("summary", {}, `${planned.length} more modules planned`));
   for (const entry of curriculum.modules) {
     const unlocked = store.moduleUnlocked(curriculum, entry.id);
     const passed = st.quizzes[entry.id]?.passed;
@@ -59,7 +62,7 @@ async function renderNav(curriculum) {
     const [, tag = "", name = label] = /^(\S+)\s+(.*)$/.exec(label) || [];
     const item = h("div", { class: `nav-module ${ready ? "" : "planned"} ${passed ? "passed" : ""}` },
       link(`#/m/${entry.id}`, [h("span", { class: "nav-tag" }, tag), h("span", {}, name),
-        !ready ? h("span", { class: "nav-soon" }, "soon") : !unlocked ? icon("lock") : null], current));
+        ready && !unlocked ? icon("lock") : null], current));
     if (ready && unlocked && current.includes(`/${entry.id}`)) {
       const mod = await loadModule(entry.id);
       item.append(h("ol", { class: "nav-lessons" }, mod.lessons.map((id, i) => {
@@ -69,8 +72,9 @@ async function renderNav(curriculum) {
         return h("li", {}, link(`#/l/${entry.id}/${id}`, [dot, h("span", {}, mod.lessonTitles?.[id] || id)], current));
       })));
     }
-    nav.append(item);
+    (ready ? nav : later).append(item);
   }
+  if (planned.length) nav.append(later);
   nav.append(h("div", { class: "nav-heading" }, "Tracks"));
   for (const t of curriculum.tracks) nav.append(link(`#/t/${t.id}`, [icon(TRACK_ICONS[t.id] || "flag"), t.title], current));
   nav.append(h("div", { class: "nav-heading" }, ""), link("#/settings", [icon("settings"), "Settings"], current));

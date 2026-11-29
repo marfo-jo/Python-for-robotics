@@ -26,8 +26,8 @@ export async function renderLesson(root, curriculum, moduleId, lessonId) {
   const mod = lesson.module;
   const index = mod.lessons.indexOf(lessonId);
   if (!store.lessonUnlocked(curriculum, mod, index)) {
-    root.append(h("div", { class: "card locked" }, h("h1", {}, `🔒 ${lesson.title}`),
-      h("p", {}, "This lesson unlocks when you master the previous one. Mastery means: predictions attempted, challenge passed, bug fixed, and explanation done."),
+    root.append(h("div", { class: "card locked" }, h("h1", {}, lesson.title),
+      h("p", {}, "This lesson opens when you master the previous one: attempt every prediction, pass the challenge, fix the bug, and explain it back."),
       h("a", { href: `#/m/${moduleId}`, class: "btn" }, "Back to module")));
     return;
   }
@@ -143,7 +143,6 @@ function embedPredict(slot, lesson, id, refresh) {
       runOut);
   }
   slot.append(h("div", { class: "predict" },
-    h("div", { class: "example-title" }, "Predict the output"),
     p.question ? h("p", {}, p.question) : null, refsFor(p), host, choices, lockBtn, result));
   createEditor(host, { value: p.code.trimEnd(), readOnly: true, minLines: 1 });
   if (rec.predict[p.id] !== undefined) reveal(null);
@@ -201,7 +200,7 @@ async function embedChallenge(slot, lesson, rec, tutorCtx, refresh) {
       const first = !rec.challengePassed;
       store.updateLesson(lesson.id, { challengePassed: true });
       store.recordActivity();
-      if (first) toast("Challenge passed! 🎉", "ok");
+      if (first) toast("Challenge passed.", "ok");
       refresh();
     },
   });
@@ -210,7 +209,7 @@ async function embedChallenge(slot, lesson, rec, tutorCtx, refresh) {
 async function embedBug(slot, lesson, rec, tutorCtx, refresh) {
   const bug = lesson.bug;
   const [buggy, tests] = await Promise.all([loadText(`${lesson.base}/${bug.file}`), loadText(`${lesson.base}/${bug.tests}`)]);
-  slot.append(h("div", { class: "bug-report" }, h("strong", {}, "🐞 Bug report: "), bug.report), refsFor(bug));
+  slot.append(h("div", { class: "bug-report" }, h("strong", {}, "Bug report: "), bug.report), refsFor(bug));
   if (rec.bugFixed) slot.append(h("div", { class: "alert ok" }, "✓ Bug fixed."));
   renderExercise(slot, {
     starter: buggy, tests, testName: "test_bug.py",
@@ -221,7 +220,7 @@ async function embedBug(slot, lesson, rec, tutorCtx, refresh) {
       const first = !rec.bugFixed;
       store.updateLesson(lesson.id, { bugFixed: true });
       store.recordActivity();
-      if (first) toast(`Bug squashed: ${bug.bugType}. 🐞`, "ok");
+      if (first) toast(`Bug fixed: ${bug.bugType}.`, "ok");
       refresh();
     },
   });
@@ -258,14 +257,13 @@ async function embedExplain(slot, lesson, rec, refresh) {
     actions.append(h("div", { class: "rubric" },
       h("p", {}, h("strong", {}, "Self-check rubric "), h("span", { class: "muted" }, "(tutor is off). Be honest: check an item only if your text clearly says it.")),
       boxes,
-      button("Submit explanation", () => {
+      button("Check my explanation", () => {
         if (words() < MIN_WORDS) return toast(`Write at least ${MIN_WORDS} words.`);
         if (!boxes.every((b) => b.querySelector("input").checked)) return toast("Revise until every rubric item is covered.");
         done();
       }, "btn primary")));
   }
   slot.append(h("div", { class: "explain-back" },
-    h("div", { class: "example-title" }, "Explain it back"),
     h("p", {}, ex.prompt), refsFor(ex), text, count, actions, status));
   if (rec.explainDone) status.append(h("div", { class: "alert ok" }, "✓ Explanation accepted."));
 }

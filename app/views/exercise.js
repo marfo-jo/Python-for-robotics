@@ -171,7 +171,7 @@ export function renderExercise(parent, opts) {
     editorHost,
     h("div", { class: "row" },
       button("Run (Ctrl+Enter)", run, "btn"),
-      button("Submit (Ctrl+Shift+Enter)", submit, "btn primary"),
+      button("Run hidden tests (Ctrl+Shift+Enter)", submit, "btn primary"),
       button("Reset", reset, "btn subtle"),
       attemptsLabel),
     out, results, hintBox, solutionGate, tutorRow].filter(Boolean));

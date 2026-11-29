@@ -108,8 +108,8 @@ async function checkUI() {
   partial["m00.l08"] = { challengePassed: false, bugFixed: false, explainDone: false, predict: { p1: true }, attempts: 0, code: {}, masteredAt: null };
   localStorage.setItem("pfr.progress.v1", JSON.stringify({ version: 1, lessons: partial, quizzes: {}, noHands: {}, projects: {}, tracks: {}, review: {}, activity: {}, streak: { best: 0 }, settings: { theme: "auto", dailyMinutes: 60 } }));
   for (const [hash, ready, label] of [
-    ["#/", (d) => d.querySelector(".progress-card .day-plan li") && d.querySelectorAll(".hero .track .wp").length === 12 && d.querySelector(".hero .track .robot") && d.querySelector(".progress-card .meter"),
-      "dashboard header shows the GPS track (12 waypoints, robot at the current lesson); module meter and today's plan render"],
+    ["#/", (d) => d.querySelector(".progress-card .day-plan li") && d.querySelectorAll(".hero .track .wp").length === 12 && d.querySelector(".hero .track .robot"),
+      "dashboard header shows the GPS track (12 waypoints, robot at the current lesson); today's plan renders"],
     ["#/", (d) => { const items = [...d.querySelectorAll(".progress-card .day-plan li")]; return items.length >= 2 && items[0].textContent.includes("0.8"); },
       "today's plan starts with the rest of 0.8"],
     ["#/m/m00", (d) => d.querySelector(".hero .track .robot") && d.querySelectorAll(".lesson-list .parts-bar").length === 1, "module page shows the GPS track and a bar for the started lesson"],

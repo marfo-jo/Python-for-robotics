@@ -123,6 +123,29 @@ The learner asked for skills to improve the work. That skill was safety-checked 
   - The full Pyodide self-test passes, and `verify.py` passes.
   - Checked by hand in light and dark themes, at desktop and phone widths.
 
+### Design review (2026-11-29): frontend-design skill, formal pass
+
+The learner asked for a formal review once the frontend-design skill was installed (`~/.claude/skills/frontend-design`, copied from anthropics/claude-plugins-official after a safety review; SHA-256 matches upstream). Every page type was checked against the skill: dashboard, module, lesson (all parts), review, and tracks.
+
+What still read as templated, and what changed:
+1. **Sidebar:** 20 "soon" module rows outweighed the real ones. They now fold into one "20 more modules planned" disclosure.
+2. **Dashboard:** below the route, This week, Skills radar, Resume-ready skills, and Tracks were identical white cards (the SaaS-card kit). Only Today's plan is a panel now; the other sections sit on the background.
+3. **Repetition:** Today's plan repeated the module meter and the time left, which the route and summary already show. It now holds only the pace and the finish date.
+4. **Duplicate labels:** "Predict the output" on every predict block under a "Predict, then check" heading, and "Explain it back" twice. Both block titles are removed.
+5. **Yellow overuse:** yellow is reserved for "you are here", but every open page in a track list was yellow. Only the current lesson or the next page gets it now; other open items are neutral numbered circles.
+6. **Emoji and shouting in the copy** (🔒 🎉 🐞 🔥 📖, "AND"): replaced with plain words. Locked items now say when they open.
+7. **Middle-dot strings left over** in the review card meta, track target dates, and locked lessons: rewritten as plain phrases. Dates now read like "Nov 2".
+8. **Button labels now say what happens:**
+   - "Submit" became "Run hidden tests".
+   - "Submit quiz" became "Grade my answers".
+   - "Submit explanation" became "Check my explanation".
+9. **Empty review queue:** it now explains the schedule and links to the current lesson.
+10. **Bug report:** it was styled like an error alert (pink with a 🐞). It's now a neutral panel labeled "Bug report".
+
+Kept on purpose: the GPS route (the one bold element), check marks as status, and "→" inside code explanations (`sentence[0:6] → "$GPGGA"`, call stacks), where the arrow means something.
+
+Verified: the UI self-test, the full Pyodide self-test, and `verify.py` all pass, and every lesson renders the same number of editors as before (9 to 11 each). Checked by hand at desktop width.
+
 ### Not yet verified (needs the learner's VM or hardware)
 
 - [ ] C1/C2: run `bash local/c-embedded/check.sh` in the Ubuntu VM on the answer-key files. They pass the avr-gcc syntax check, but no output has been checked yet. Two outputs assume gcc 11 behavior: int16 wraparound and `__STDC_VERSION__ = 201112`.
