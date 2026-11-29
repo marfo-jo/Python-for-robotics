@@ -39,7 +39,6 @@ export async function renderLesson(root, curriculum, moduleId, lessonId) {
     h("h1", {}, lesson.title),
     h("div", { class: "chips" },
       h("span", { class: "chip" }, icon("clock"), `About ${lesson.minutes} min`),
-      h("span", { class: "chip" }, icon("layers"), `Lesson ${index + 1} of ${mod.lessons.length}`),
       h("span", { class: "chip" }, icon("target"), "Mastery: predict, challenge, bug, explain")),
     h("div", { class: "objectives" }, h("strong", {}, "You will be able to"),
       h("ul", {}, lesson.objectives.map((o) => h("li", {}, o)))),

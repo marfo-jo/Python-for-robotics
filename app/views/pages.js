@@ -1,6 +1,6 @@
 // Dashboard, module overview, mastery quiz, review queue, tracks, simulator,
 // project, No Hands checkpoint, and settings pages.
-import { h, clear, button, toast, shuffle, download, section, icon, ring } from "../ui.js";
+import { h, clear, button, toast, shuffle, download, section, icon } from "../ui.js";
 import { renderInto } from "../md.js";
 import { refBlock, fillRefSlots } from "./reference.js";
 import { createEditor } from "../editor.js";
@@ -43,33 +43,32 @@ export async function renderDashboard(root, curriculum) {
   const work = mod ? moduleWork(mod, metas) : null;
   const moduleDone = work ? 1 - work.left / (work.total || 1) : 1;
 
-  // Hero: where you are and one big button to keep going.
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  // Header: where you are and one button to keep going.
   const parts = next ? lessonParts(lessons[next.id] || next) : [];
   const part = parts.find((p) => !p.done);
+  const [, num = "", name = next?.title || ""] = /^(\d+\.\d+)\s+(.*)$/.exec(next?.title || "") || [];
   root.append(h("section", { class: "hero" },
     h("div", {},
-      h("div", { class: "eyebrow" }, icon("sparkle"), `${greeting} · ${mod ? mod.title.split(":")[0] : "All caught up"}`),
+      h("div", { class: "eyebrow" }, next ? `Continue · ${mod.title.split(":")[0]} · Lesson ${num}` : "All caught up"),
       next ? [
-        h("h1", {}, "Pick up ", h("span", { class: "gradient-text" }, next.title)),
+        h("h1", {}, name),
         h("p", { class: "lead" }, part ? `Next up: ${part.label}. About ${formatMinutes(minutesLeft(parts))} left in this lesson.` : "Every part is done. Finish the mastery checklist to unlock the next lesson."),
         partsBar(parts),
         h("div", { class: "row" },
           h("a", { class: "btn primary big", href: `#/l/${next.moduleId}/${next.id}` }, icon("play"), "Continue lesson"),
           h("a", { class: "btn big", href: "#/review?tired=1", title: "Review queue plus one small drill. Keeps your streak alive." }, "Tired day · 30 min")),
       ] : [
-        h("h1", {}, "All available lessons ", h("span", { class: "gradient-text" }, "mastered")),
+        h("h1", {}, "All available lessons mastered"),
         h("p", { class: "lead" }, "Take the module mastery quiz, then the next module opens."),
       ]),
-    mod ? ring(moduleDone, { size: 136, label: mod.title.split(":")[0] }) : null));
+    mod ? moduleFigure(mod, moduleDone, `${mod.title.split(":")[0]} complete`, next?.id) : null));
 
   // Stat tiles.
   const masteredCount = Object.values(st.lessons).filter((r) => r.masteredAt).length;
   const stat = (href, ico, tone, value, label) => h(href ? "a" : "div", { class: "stat", href: href || false, style: `--tone:${tone}` },
     h("span", { class: "stat-ico" }, icon(ico)), h("div", {}, h("div", { class: "stat-value" }, value), h("div", { class: "stat-label" }, label)));
   root.append(h("div", { class: "stats" },
-    stat(null, "flame", "#f97316", `${store.currentStreak()} day${store.currentStreak() === 1 ? "" : "s"}`, `Streak · best ${st.streak.best || 0}`),
+    stat(null, "flame", "#f97316", String(store.currentStreak()), `Day streak · best ${st.streak.best || 0}`),
     stat(mod ? `#/m/${mod.id}` : null, "target", "var(--ok)", `${masteredCount} / ${Object.keys(lessons).length}`, "Lessons mastered"),
     stat(null, "clock", "var(--accent)", work ? formatMinutes(work.left) : "0 min", "Left in this module"),
     stat("#/review", "review", "var(--accent-2)", String(due), due === 1 ? "Review card due" : "Review cards due")));
@@ -91,6 +90,20 @@ export async function renderDashboard(root, curriculum) {
   root.append(h("section", { class: "card" }, h("h2", {}, icon("book"), "Tracks"),
     h("ul", { class: "tracklinks" }, curriculum.tracks.map((t) =>
       h("li", {}, h("a", { href: `#/t/${t.id}` }, h("strong", {}, icon({ c: "chip", interview: "briefcase" }[t.id] || "flag"), t.title), h("span", { class: "muted" }, t.summary)))))));
+}
+
+// Big percentage plus one cell per lesson (done, current, or to do).
+function moduleFigure(mod, fraction, caption, currentId) {
+  const st = store.getState();
+  return h("div", { class: "hero-figure" },
+    h("div", { class: "figure-num" }, String(Math.round(fraction * 100)), h("small", {}, "%")),
+    h("div", { class: "label figure-cap" }, caption),
+    h("div", { class: "lesson-strip", style: `--n:${mod.lessons.length}`, role: "list", "aria-label": "Lessons in this module" },
+      mod.lessons.map((id, i) => {
+        const cls = st.lessons[id]?.masteredAt ? "done" : id === currentId ? "current" : "";
+        const title = `${mod.lessonTitles?.[id] || id}${cls === "done" ? " (mastered)" : cls === "current" ? " (current)" : ""}`;
+        return h("a", { class: cls, href: `#/l/${mod.id}/${id}`, title, role: "listitem", "aria-label": title }, String(i + 1));
+      })));
 }
 
 // Today's plan, sized to the learner's daily minutes, plus the module's pace.
@@ -182,7 +195,8 @@ export async function renderModule(root, curriculum, moduleId) {
         h("span", { class: "chip" }, icon("clock"), `~${formatMinutes(work.left)} left of ${formatMinutes(work.total)}`),
         h("span", { class: "chip" }, icon("flame"), `${finishDate(work.left, dailyMinutes()).days} study days at ${dailyMinutes()} min/day`)),
       h("p", { class: "muted" }, h("a", { href: "#/" }, "Change your daily time on the dashboard."))),
-    ring(1 - work.left / (work.total || 1), { size: 136, label: "done" })));
+    moduleFigure(mod, 1 - work.left / (work.total || 1), "of this module done",
+      mod.lessons.find((id, i) => !store.getState().lessons[id]?.masteredAt && store.lessonUnlocked(curriculum, mod, i)))));
   const lessonList = h("ol", { class: "lesson-list" });
   let allMastered = true;
   for (const [i, id] of mod.lessons.entries()) {

@@ -100,12 +100,3 @@ export function icon(name, cls = "") {
     html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>` });
 }
 
-// Circular progress ring with the percentage in the middle.
-export function ring(fraction, { size = 112, label = "" } = {}) {
-  const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
-  const r = 42, c = 2 * Math.PI * r;
-  return h("div", { class: "ring", style: `width:${size}px;height:${size}px`, role: "img", "aria-label": `${label} ${pct}% done`.trim(),
-    html: `<svg viewBox="0 0 100 100"><defs><linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/></linearGradient></defs>
-      <circle class="ring-track" cx="50" cy="50" r="${r}"/><circle class="ring-fill" cx="50" cy="50" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct / 100)}"/></svg>
-      <div class="ring-label"><strong>${pct}%</strong>${label ? `<span>${escapeHtml(label)}</span>` : ""}</div>` });
-}
