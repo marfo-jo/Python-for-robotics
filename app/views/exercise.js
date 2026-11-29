@@ -165,7 +165,8 @@ export function renderExercise(parent, opts) {
       button("Explain my error", () => openTutor("error", ctx()), "btn subtle"),
       button("Grill me", () => openTutor("grill", ctx()), "btn subtle"));
 
-  host.append(
+  // Element.append turns null into the text "null", so skip missing parts.
+  host.append(...[
     opts.title ? h("h3", {}, opts.title) : null,
     editorHost,
     h("div", { class: "row" },
@@ -173,7 +174,7 @@ export function renderExercise(parent, opts) {
       button("Submit (Ctrl+Shift+Enter)", submit, "btn primary"),
       button("Reset", reset, "btn subtle"),
       attemptsLabel),
-    out, results, hintBox, solutionGate, tutorRow);
+    out, results, hintBox, solutionGate, tutorRow].filter(Boolean));
   parent.append(host);
   updateAttempts();
   renderHints();

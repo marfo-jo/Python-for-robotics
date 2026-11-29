@@ -1,7 +1,7 @@
 // Lesson page: prose with embedded worked examples, predict-the-output
 // questions, interactive visuals, the graded challenge, find-the-bug, and
 // explain-it-back, followed by the mastery checklist.
-import { h, clear, button, toast } from "../ui.js";
+import { h, clear, button, toast, icon } from "../ui.js";
 import { renderInto } from "../md.js";
 import { createEditor } from "../editor.js";
 import { loadLesson, loadModule, loadText } from "../content.js";
@@ -35,10 +35,13 @@ export async function renderLesson(root, curriculum, moduleId, lessonId) {
   const tutorCtx = () => ({ lessonTitle: lesson.title, objectives: lesson.objectives });
 
   const header = h("header", { class: "lesson-head" },
-    h("div", { class: "crumbs" }, h("a", { href: `#/m/${moduleId}` }, mod.title), ` · Lesson ${index + 1} of ${mod.lessons.length}`),
+    h("div", { class: "crumbs" }, h("a", { href: `#/m/${moduleId}` }, mod.title), h("span", {}, "/"), h("span", {}, `Lesson ${index + 1} of ${mod.lessons.length}`)),
     h("h1", {}, lesson.title),
-    h("div", { class: "meta" }, `About ${lesson.minutes} minutes in total. The time plan below splits it by part.`),
-    h("div", { class: "objectives" }, h("strong", {}, "You will be able to:"),
+    h("div", { class: "chips" },
+      h("span", { class: "chip" }, icon("clock"), `About ${lesson.minutes} min`),
+      h("span", { class: "chip" }, icon("layers"), `Lesson ${index + 1} of ${mod.lessons.length}`),
+      h("span", { class: "chip" }, icon("target"), "Mastery: predict, challenge, bug, explain")),
+    h("div", { class: "objectives" }, h("strong", {}, "You will be able to"),
       h("ul", {}, lesson.objectives.map((o) => h("li", {}, o)))),
     lesson.whereYouSawThis ? h("div", { class: "where" }, h("strong", {}, "Where you saw this: "),
       `${lesson.whereYouSawThis.course}: ${lesson.whereYouSawThis.topic}`) : null);
@@ -303,7 +306,7 @@ async function renderChecklist(el, lesson, mod, moduleId, index) {
   ];
   const newlyMastered = store.markMasteredIfDone(lesson);
   if (newlyMastered) toast("Lesson mastered! Next lesson unlocked.", "ok");
-  clear(el).append(h("h2", {}, "Mastery checklist"),
+  clear(el).append(h("h2", {}, icon("target"), "Mastery checklist"),
     h("ul", { class: "checklist" }, items.map(([label, ok]) => h("li", { class: ok ? "done" : "" }, ok ? "✓ " : "○ ", label))));
   if (rec.masteredAt) {
     const next = mod.lessons[index + 1];

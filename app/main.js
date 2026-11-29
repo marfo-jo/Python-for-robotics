@@ -1,5 +1,5 @@
 // App entry: hash router, curriculum sidebar, theme, keyboard shortcuts.
-import { h, clear } from "./ui.js";
+import { h, clear, icon } from "./ui.js";
 import { loadCurriculum, loadModule } from "./content.js";
 import { renderLesson } from "./views/lesson.js";
 import { renderDashboard, renderModule, renderQuiz, renderReview, renderTrack, renderSimPage,
@@ -39,32 +39,41 @@ async function route() {
   await renderNav(curriculum);
 }
 
+// Track ids map to icons; anything else gets a flag.
+const TRACK_ICONS = { sprints: "flag", c: "chip", interview: "briefcase" };
+
 async function renderNav(curriculum) {
   const current = location.hash;
   const st = store.getState();
   clear(nav);
-  nav.append(link("#/", "🏠 Dashboard", current), link("#/review", `🔁 Review (${store.dueReviewItems().length} due)`, current),
-    link("#/sim", "🤖 Simulator", current));
+  nav.append(link("#/", [icon("home"), "Dashboard"], current),
+    link("#/review", [icon("review"), "Review", store.dueReviewItems().length ? h("span", { class: "nav-soon" }, `${store.dueReviewItems().length} due`) : null], current),
+    link("#/sim", [icon("bot"), "Simulator"], current));
   nav.append(h("div", { class: "nav-heading" }, "Curriculum"));
   for (const entry of curriculum.modules) {
     const unlocked = store.moduleUnlocked(curriculum, entry.id);
     const passed = st.quizzes[entry.id]?.passed;
-    const icon = entry.status !== "ready" ? "·" : passed ? "✓" : unlocked ? "○" : "🔒";
-    const item = h("div", { class: `nav-module ${entry.status !== "ready" ? "planned" : ""}` },
-      link(`#/m/${entry.id}`, `${icon} ${entry.short || entry.title}`, current));
-    if (entry.status === "ready" && unlocked && current.includes(`/${entry.id}`)) {
+    const ready = entry.status === "ready";
+    // "M0 Python Foundations" -> tag "M0", name "Python Foundations".
+    const label = entry.short || entry.title;
+    const [, tag = "", name = label] = /^(\S+)\s+(.*)$/.exec(label) || [];
+    const item = h("div", { class: `nav-module ${ready ? "" : "planned"} ${passed ? "passed" : ""}` },
+      link(`#/m/${entry.id}`, [h("span", { class: "nav-tag" }, tag), h("span", {}, name),
+        !ready ? h("span", { class: "nav-soon" }, "soon") : !unlocked ? icon("lock") : null], current));
+    if (ready && unlocked && current.includes(`/${entry.id}`)) {
       const mod = await loadModule(entry.id);
       item.append(h("ol", { class: "nav-lessons" }, mod.lessons.map((id, i) => {
         const rec = st.lessons[id];
-        const state = rec?.masteredAt ? "✓" : store.lessonUnlocked(curriculum, mod, i) ? "○" : "🔒";
-        return h("li", {}, link(`#/l/${entry.id}/${id}`, `${state} ${mod.lessonTitles?.[id] || id}`, current));
+        const state = rec?.masteredAt ? "done" : store.lessonUnlocked(curriculum, mod, i) ? "open" : "locked";
+        const dot = h("span", { class: `nav-dot ${state}` }, state === "done" ? icon("check") : state === "locked" ? icon("lock") : null);
+        return h("li", {}, link(`#/l/${entry.id}/${id}`, [dot, h("span", {}, mod.lessonTitles?.[id] || id)], current));
       })));
     }
     nav.append(item);
   }
   nav.append(h("div", { class: "nav-heading" }, "Tracks"));
-  for (const t of curriculum.tracks) nav.append(link(`#/t/${t.id}`, t.title, current));
-  nav.append(h("div", { class: "nav-heading" }, ""), link("#/settings", "⚙ Settings", current));
+  for (const t of curriculum.tracks) nav.append(link(`#/t/${t.id}`, [icon(TRACK_ICONS[t.id] || "flag"), t.title], current));
+  nav.append(h("div", { class: "nav-heading" }, ""), link("#/settings", [icon("settings"), "Settings"], current));
 }
 
 function link(href, label, current) {

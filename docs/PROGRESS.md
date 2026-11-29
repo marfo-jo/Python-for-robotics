@@ -101,6 +101,25 @@ Learner request: there was no progress bar, and the only time guidance was a sin
 - **Verified:** the UI self-test adds 5 checks: the dashboard card and today's plan, the module meter, the lesson bar and time plan, and the lesson page fitting a 375px width. The full UI self-test passes, and `verify.py` passes 672/672. Checked by hand in the browser (desktop and phone width) with progress matching the learner's.
 - **Open question for the learner:** the roadmap in `curriculum.json` and PLAN.md still has the original dates. Module S and Module 1 (planned for W3 to W5) aren't built yet.
 
+### UI redesign (2026-11-29): visual overhaul
+
+Learner request: the site looked bare and didn't make you want to study. Full restyle, with no new dependencies. It uses the system font (Segoe UI Variable on Windows) and hand-written inline SVG icons.
+
+- **Design system** (`app/styles.css`, rewritten): an indigo-to-cyan accent, layered shadows, 14 to 20px radii, and a faint blueprint grid with soft glows behind the page. Light and dark themes are tuned separately. Code surfaces (CodeMirror and `pre`) use a dark IDE palette in both themes, through `--cm-*` tokens. Pages fade up on load, and `prefers-reduced-motion` turns that off.
+- **Shell:** a frosted sticky top bar with an SVG logo and favicon, and a status pill with a live dot. The sidebar has icons, module tags (M0, S, M1…), "soon" labels, and check/lock/open dots on lessons.
+- **Dashboard:** a hero header (greeting, current lesson, part bar, Continue button, module progress ring), stat tiles (streak, lessons mastered, time left, review due), Today's plan as numbered steps, and track cards.
+- **Module page:** a hero with chips and a progress ring. The lesson list is now a numbered timeline.
+- **Lesson page:** breadcrumbs, info chips, an objectives checklist card, and a color and icon for each part (examples blue, predict violet, visuals cyan, challenge amber, bug red, explain green). Predict choices are lettered (A, B, C…) and turn into ✓/✗. Test results show as a list with pass/fail marks.
+- **New helpers:** `icon()` and `ring()` in `app/ui.js`.
+- **Bugs fixed along the way:**
+  - Every challenge and bug editor showed a stray "null" above it. `Element.append(null)` inserts the text "null"; this was there before the redesign.
+  - The brand name wrapped onto three lines on phones.
+- **Verified:**
+  - The UI self-test passes, including both ligature checks, the 375px phone-width check, and a new check that no "null" text leaks into any lesson. The progress checks now look for the hero and the module ring.
+  - The full Pyodide self-test passes, and `verify.py` passes 672/672.
+  - Checked by hand in light and dark themes, at desktop (1440px) and phone (375px) widths.
+- **Optional, needs the learner's OK:** a web font from Google Fonts (for example Inter plus JetBrains Mono). That would be a new CDN dependency.
+
 ### Not yet verified (needs the learner's VM or hardware)
 
 - [ ] C1/C2: run `bash local/c-embedded/check.sh` in the Ubuntu VM on the answer-key files. They pass the avr-gcc syntax check, but no output has been checked yet. Two outputs assume gcc 11 behavior: int16 wraparound and `__STDC_VERSION__ = 201112`.

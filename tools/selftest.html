@@ -108,11 +108,11 @@ async function checkUI() {
   partial["m00.l08"] = { challengePassed: false, bugFixed: false, explainDone: false, predict: { p1: true }, attempts: 0, code: {}, masteredAt: null };
   localStorage.setItem("pfr.progress.v1", JSON.stringify({ version: 1, lessons: partial, quizzes: {}, noHands: {}, projects: {}, tracks: {}, review: {}, activity: {}, streak: { best: 0 }, settings: { theme: "auto", dailyMinutes: 60 } }));
   for (const [hash, ready, label] of [
-    ["#/", (d) => d.querySelector(".progress-card .day-plan li") && d.querySelector(".progress-card .parts-bar") && d.querySelector(".progress-card .meter"),
-      "dashboard shows current lesson, module meter, and today's plan"],
+    ["#/", (d) => d.querySelector(".progress-card .day-plan li") && d.querySelector(".hero .parts-bar") && d.querySelector(".hero .ring") && d.querySelector(".progress-card .meter"),
+      "dashboard hero shows current lesson and ring; module meter and today's plan render"],
     ["#/", (d) => { const items = [...d.querySelectorAll(".progress-card .day-plan li")]; return items.length >= 2 && items[0].textContent.includes("0.8"); },
       "today's plan starts with the rest of 0.8"],
-    ["#/m/m00", (d) => d.querySelector(".meter") && d.querySelectorAll(".lesson-list .parts-bar").length === 1, "module page shows progress meter and a bar for the started lesson"],
+    ["#/m/m00", (d) => d.querySelector(".hero .ring") && d.querySelectorAll(".lesson-list .parts-bar").length === 1, "module page shows a progress ring and a bar for the started lesson"],
     ["#/l/m00/m00.l08", (d) => d.querySelector(".lesson-progress .parts-bar") && d.querySelectorAll(".time-plan tr").length === 6 && d.querySelector(".time-plan tr.next"),
       "lesson 0.8 shows the sticky part bar and a 6-part time plan with a next part"],
   ]) {
@@ -137,7 +137,9 @@ async function checkUI() {
     const doc = await visit(`#/l/m00/${id}`, (d) => d.querySelector(".mastery h2") && d.querySelectorAll(".exercise").length >= 2);
     const bad = [...doc.querySelectorAll(".alert.bad")].map((e) => e.textContent.trim()).join(" | ");
     const embedsEmpty = [...doc.querySelectorAll(".embed")].filter((e) => !e.children.length).length;
-    log(Boolean(doc.querySelector(".mastery h2")) && !bad && !embedsEmpty, `UI ${id} renders (${doc.querySelectorAll(".CodeMirror").length} editors)${bad ? " :: " + bad : ""}${embedsEmpty ? ` :: ${embedsEmpty} empty embeds` : ""}`);
+    // Element.append(null) inserts the text "null"; none should leak into the page.
+    const strayNull = [...doc.querySelectorAll("main *")].some((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === "null"));
+    log(Boolean(doc.querySelector(".mastery h2")) && !bad && !embedsEmpty && !strayNull, `UI ${id} renders (${doc.querySelectorAll(".CodeMirror").length} editors)${bad ? " :: " + bad : ""}${embedsEmpty ? ` :: ${embedsEmpty} empty embeds` : ""}${strayNull ? " :: stray \"null\" text" : ""}`);
     // Predict-first: the code or sentence shows before the prediction (the question
     // is about it); only the interactive part is hidden, and it opens after predicting.
     for (const fig of doc.querySelectorAll("figure.viz")) {
