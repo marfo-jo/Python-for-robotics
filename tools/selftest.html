@@ -102,6 +102,31 @@ async function checkUI() {
     });
     log(els.length > 0 && lig.length === 0, `UI ligatures disabled in ${els.length} code elements (${theme} theme)${lig.length ? ` :: ${lig.length} still ligated, e.g. ${lig[0].className || lig[0].tagName}` : ""}`);
   }
+  // Progress and time plan, with a learner partway through 0.8.
+  const partial = {};
+  for (let i = 1; i <= 7; i++) partial[`m00.l0${i}`] = { challengePassed: true, bugFixed: true, explainDone: true, predict: {}, attempts: 0, code: {}, masteredAt: "2026-11-10T00:00:00Z" };
+  partial["m00.l08"] = { challengePassed: false, bugFixed: false, explainDone: false, predict: { p1: true }, attempts: 0, code: {}, masteredAt: null };
+  localStorage.setItem("pfr.progress.v1", JSON.stringify({ version: 1, lessons: partial, quizzes: {}, noHands: {}, projects: {}, tracks: {}, review: {}, activity: {}, streak: { best: 0 }, settings: { theme: "auto", dailyMinutes: 60 } }));
+  for (const [hash, ready, label] of [
+    ["#/", (d) => d.querySelector(".progress-card .day-plan li") && d.querySelector(".progress-card .parts-bar") && d.querySelector(".progress-card .meter"),
+      "dashboard shows current lesson, module meter, and today's plan"],
+    ["#/", (d) => { const items = [...d.querySelectorAll(".progress-card .day-plan li")]; return items.length >= 2 && items[0].textContent.includes("0.8"); },
+      "today's plan starts with the rest of 0.8"],
+    ["#/m/m00", (d) => d.querySelector(".meter") && d.querySelectorAll(".lesson-list .parts-bar").length === 1, "module page shows progress meter and a bar for the started lesson"],
+    ["#/l/m00/m00.l08", (d) => d.querySelector(".lesson-progress .parts-bar") && d.querySelectorAll(".time-plan tr").length === 6 && d.querySelector(".time-plan tr.next"),
+      "lesson 0.8 shows the sticky part bar and a 6-part time plan with a next part"],
+  ]) {
+    const doc = await visit(hash, ready);
+    log(Boolean(ready(doc)), `UI progress: ${label}`);
+  }
+  // Phone width: the lesson page (code editors, time plan) must not scroll sideways.
+  frame.style.width = "375px";
+  {
+    const doc = await visit("#/l/m00/m00.l08", (d) => d.querySelector(".lesson-progress") && d.querySelectorAll(".CodeMirror").length > 3);
+    const sw = doc.documentElement.scrollWidth;
+    log(sw <= 376, `UI lesson page fits a 375px phone width (scrollWidth ${sw})`);
+  }
+  frame.style.width = "1200px";
   // Seed progress so every lesson is unlocked, then render each lesson page and
   // the quiz / project / No Hands pages.
   const mod = await json("../content/modules/m00-python-foundations/module.json");

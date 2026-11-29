@@ -89,6 +89,18 @@ Learner-reported bug: a "Predict first" gate hid the whole visual, including the
 - **Audit:** all 13 predict-first visuals in Module 0 (11 tracers in 0.2 to 0.12, the field explorer in 0.1, and the XOR stepper in 0.4). Each one is answerable from the code or sentence now shown, so no content changes were needed. The 8 visuals without a gate already showed everything.
 - **Re-verified:** the UI self-test now checks every gated visual: inputs are visible before the gate, the interactive part is hidden, and it opens after you predict. 13/13 pass, the full UI self-test passes, and `verify.py` passes 672/672. Checked by hand in the browser on lesson 0.2.
 
+### UI feature (2026-11-29): detailed progress and time plan
+
+Learner request: there was no progress bar, and the only time guidance was a single "About 80 minutes" per lesson, so it wasn't clear how long each section should take or what to work on next. The learner is on lesson 0.8. The roadmap had 0.8 in W1, so they're about 3 weeks behind it.
+
+- **Lesson page:** a sticky bar under the top bar shows each part of the lesson (read and run examples, predict, visuals, challenge, find the bug, explain back). Segment width shows the time budget and the fill shows progress. It also shows parts done, minutes left, and a "Next:" link that jumps to that part. The header has a time-plan table with a minute budget per part, and each row jumps to its part.
+- **Module page:** a meter with % done, lessons mastered, and hours left (lessons plus the quiz, No Hands checkpoint, and project), and how many study days that is at your daily time. A started lesson gets a mini part bar and "~N of M min left".
+- **Dashboard:** a "Your progress" card with the current lesson's part bar, the module meter, and a projected finish date. **Today's plan** is a minutes-per-day picker (default 75, from PLAN.md's 1.25 h a weekday) that fills the day with the next parts in order. When the roadmap planned the current lesson for a week that has already passed, a note says how far behind it you are and that "This week" still follows the original plan.
+- **How:** `app/progress.js` splits `lesson.minutes` by fixed shares: read 30%, predict 10%, visuals 10%, challenge 25%, bug 15%, explain 10%. Two new progress-only marks are stored per lesson: `examplesRun` and `vizUsed`. They aren't needed for mastery. Read and visuals also count as done once a later part has progress, so older progress files still look right. `module.json` gained `quizMinutes` (30) and `project.minutes` (240). These are estimates: PLAN.md budgets 5 to 10 h for a module wrap-up.
+- **Also fixed:** on phones the lesson page was 980px wide and scrolled sideways, because the mobile grid column was `1fr` instead of `minmax(0, 1fr)`.
+- **Verified:** the UI self-test adds 5 checks: the dashboard card and today's plan, the module meter, the lesson bar and time plan, and the lesson page fitting a 375px width. The full UI self-test passes, and `verify.py` passes 672/672. Checked by hand in the browser (desktop and phone width) with progress matching the learner's.
+- **Open question for the learner:** the roadmap in `curriculum.json` and PLAN.md still has the original dates. Module S and Module 1 (planned for W3 to W5) aren't built yet.
+
 ### Not yet verified (needs the learner's VM or hardware)
 
 - [ ] C1/C2: run `bash local/c-embedded/check.sh` in the Ubuntu VM on the answer-key files. They pass the avr-gcc syntax check, but no output has been checked yet. Two outputs assume gcc 11 behavior: int16 wraparound and `__STDC_VERSION__ = 201112`.

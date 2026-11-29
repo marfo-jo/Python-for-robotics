@@ -11,6 +11,7 @@ import { renderExercise, renderOutput } from "./exercise.js";
 import { openTutor } from "./tutor-panel.js";
 import { tutorAvailable } from "../tutor/tutor.js";
 import { refBlock } from "./reference.js";
+import { lessonParts, partsBar, minutesLeft, formatMinutes, PART_EMBEDS } from "../progress.js";
 import * as store from "../store.js";
 
 // Reference tables an item declares ("refs": [...]) appear right next to it.
@@ -36,7 +37,7 @@ export async function renderLesson(root, curriculum, moduleId, lessonId) {
   const header = h("header", { class: "lesson-head" },
     h("div", { class: "crumbs" }, h("a", { href: `#/m/${moduleId}` }, mod.title), ` · Lesson ${index + 1} of ${mod.lessons.length}`),
     h("h1", {}, lesson.title),
-    h("div", { class: "meta" }, `About ${lesson.minutes} minutes`),
+    h("div", { class: "meta" }, `About ${lesson.minutes} minutes in total. The time plan below splits it by part.`),
     h("div", { class: "objectives" }, h("strong", {}, "You will be able to:"),
       h("ul", {}, lesson.objectives.map((o) => h("li", {}, o)))),
     lesson.whereYouSawThis ? h("div", { class: "where" }, h("strong", {}, "Where you saw this: "),
@@ -45,17 +46,31 @@ export async function renderLesson(root, curriculum, moduleId, lessonId) {
   const body = h("article", { class: "lesson-body" });
   renderInto(body, lesson.md);
   const checklist = h("div", { class: "card mastery" });
-  root.append(header, body, checklist);
+  const bar = h("div", { class: "lesson-progress" });
+  const plan = h("div", { class: "time-plan" });
+  header.append(plan);
+  root.append(bar, header, body, checklist);
 
-  const refresh = () => renderChecklist(checklist, lesson, mod, moduleId, index);
+  // The first embed of each kind is where that part starts (jump target).
+  const anchors = {};
+  for (const slot of body.querySelectorAll(".embed")) {
+    const key = PART_EMBEDS[slot.dataset.embed];
+    if (key && !anchors[key]) anchors[key] = slot;
+  }
+  const jump = (p) => anchors[p.key]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const refresh = () => {
+    renderChecklist(checklist, lesson, mod, moduleId, index);
+    renderProgress(bar, plan, lesson, jump);
+  };
+  const mark = (field, id) => { if (store.markLessonItem(lesson.id, field, id)) refresh(); };
 
   for (const slot of body.querySelectorAll(".embed")) {
     const kind = slot.dataset.embed;
     const id = slot.dataset.id;
     try {
-      if (kind === "example") await embedExample(slot, lesson, id);
+      if (kind === "example") await embedExample(slot, lesson, id, () => mark("examplesRun", id));
       else if (kind === "predict") embedPredict(slot, lesson, id, refresh);
-      else if (kind === "viz") embedViz(slot, lesson, id);
+      else if (kind === "viz") embedViz(slot, lesson, id, () => mark("vizUsed", id));
       else if (kind === "challenge") await embedChallenge(slot, lesson, rec, tutorCtx, refresh);
       else if (kind === "bug") await embedBug(slot, lesson, rec, tutorCtx, refresh);
       else if (kind === "explain") await embedExplain(slot, lesson, rec, refresh);
@@ -68,7 +83,7 @@ export async function renderLesson(root, curriculum, moduleId, lessonId) {
   refresh();
 }
 
-async function embedExample(slot, lesson, id) {
+async function embedExample(slot, lesson, id, onRun) {
   const ex = lesson.examples.find((e) => e.id === id);
   const code = await loadText(`${lesson.base}/${ex.file}`);
   const out = h("div", { class: "output" });
@@ -78,6 +93,7 @@ async function embedExample(slot, lesson, id) {
     h("div", { class: "row" }, button("Run example", async () => {
       clear(out).append(h("div", { class: "muted" }, "Running…"));
       renderOutput(out, await runCode(cm.getValue()));
+      onRun();
     }), h("span", { class: "muted" }, "You can edit the example and re-run it. Experiment!")),
     out));
   const cm = createEditor(host, { value: code.trimEnd(), minLines: 2 });
@@ -133,7 +149,7 @@ function embedPredict(slot, lesson, id, refresh) {
   if (rec.predict[p.id] !== undefined) reveal(null);
 }
 
-function embedViz(slot, lesson, id) {
+function embedViz(slot, lesson, id, onUse) {
   const v = lesson.visualizations.find((x) => x.id === id);
   const render = VIZ[v.component];
   if (!render) throw new Error(`no visualization named ${v.component}`);
@@ -159,6 +175,9 @@ function embedViz(slot, lesson, id) {
       }, "btn primary"));
     if (notice) notice.hidden = true;
   }
+  // Any click or edit inside the interactive part counts as using the visual.
+  stage.addEventListener("click", (e) => { if (e.target.closest("button, input")) onUse(); });
+  stage.addEventListener("input", onUse);
   wrap.append(stage);
   if (notice) wrap.append(notice);
   slot.append(wrap);
@@ -249,6 +268,28 @@ async function embedExplain(slot, lesson, rec, refresh) {
     h("div", { class: "example-title" }, "Explain it back"),
     h("p", {}, ex.prompt), refsFor(ex), text, count, actions, status));
   if (rec.explainDone) status.append(h("div", { class: "alert ok" }, "✓ Explanation accepted."));
+}
+
+// Sticky bar (parts, time left, what's next) and the header's time plan.
+function renderProgress(bar, plan, lesson, jump) {
+  const parts = lessonParts(lesson);
+  const next = parts.find((p) => !p.done);
+  const left = minutesLeft(parts);
+  clear(bar).append(
+    partsBar(parts, { onPick: jump }),
+    h("div", { class: "lp-text" },
+      h("span", {}, `${parts.filter((p) => p.done).length} of ${parts.length} parts done`),
+      h("span", {}, next ? `~${formatMinutes(left)} left` : "Lesson complete ✓"),
+      next ? h("a", { href: "#", onclick: (e) => { e.preventDefault(); jump(next); } },
+        `Next: ${next.label} (~${Math.round(next.minutes * (1 - next.fraction))} min) ↓`) : null));
+  clear(plan).append(
+    h("strong", {}, "Time plan "), h("span", { class: "muted" }, "(estimates; click a part to jump to it)"),
+    h("table", { class: "plan-table" },
+      parts.map((p) => h("tr", { class: p.done ? "done" : p === next ? "next" : "" },
+        h("td", { class: "state" }, p.done ? "✓" : p === next ? "▶" : "○"),
+        h("td", {}, h("a", { href: "#", onclick: (e) => { e.preventDefault(); jump(p); } }, p.label)),
+        h("td", { class: "muted" }, p.total > 1 ? `${p.done ? p.total : p.count} of ${p.total}` : ""),
+        h("td", { class: "num" }, `~${p.minutes} min`)))));
 }
 
 async function renderChecklist(el, lesson, mod, moduleId, index) {

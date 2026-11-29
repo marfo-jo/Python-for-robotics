@@ -12,6 +12,8 @@ import { renderExercise } from "./exercise.js";
 import { openTutor } from "./tutor-panel.js";
 import { tutorAvailable } from "../tutor/tutor.js";
 import * as store from "../store.js";
+import { lessonParts, partsBar, meter, minutesLeft, formatMinutes, moduleWork, dayPlan, dailyMinutes,
+  finishDate, plannedWeek, DAILY_CHOICES } from "../progress.js";
 
 // Markdown pages may embed {{ref:id}} protocol tables.
 async function renderMd(el, text) {
@@ -38,6 +40,7 @@ export async function renderDashboard(root, curriculum) {
   const week = (curriculum.roadmap || []).find((w) => w.start <= today && today <= w.end);
 
   root.append(h("h1", {}, "Python for Robotics"));
+  if (next) root.append(await progressCard(curriculum, next, lessons, week, today));
   root.append(h("div", { class: "grid two" },
     section("Today",
       h("p", { class: "streak" }, `🔥 Streak: ${store.currentStreak()} day(s)`, h("span", { class: "muted" }, `  (best ${st.streak.best || 0})`)),
@@ -59,6 +62,52 @@ export async function renderDashboard(root, curriculum) {
     h("ul", { class: "tracklinks" }, curriculum.tracks.map((t) =>
       h("li", {}, h("a", { href: `#/t/${t.id}` }, t.title), h("span", { class: "muted" }, ` · ${t.summary}`))))));
 }
+
+// Where you are, what's left, and a plan sized to today's study time.
+async function progressCard(curriculum, next, lessons, week, today) {
+  const card = h("section", { class: "card progress-card" });
+  const mod = await loadModule(next.moduleId);
+  const metas = Object.fromEntries(mod.lessons.filter((id) => lessons[id]).map((id) => [id, lessons[id]]));
+  const draw = () => {
+    const perDay = dailyMinutes();
+    const parts = lessonParts(lessons[next.id] || next);
+    const part = parts.find((p) => !p.done);
+    const work = moduleWork(mod, metas);
+    const plan = dayPlan(work.items, perDay);
+    const finish = finishDate(work.left, perDay);
+    const daily = h("select", { "aria-label": "Study minutes per day" },
+      DAILY_CHOICES.map((m) => h("option", { value: m, selected: m === perDay }, formatMinutes(m))));
+    daily.addEventListener("change", () => { store.setSetting("dailyMinutes", Number(daily.value)); draw(); });
+    const planned = plannedWeek(curriculum, next.title);
+    const behindDays = planned && planned.end < today ? Math.round((new Date(today) - new Date(planned.end)) / 86400000) : 0;
+    clear(card).append(
+      h("h2", {}, "Your progress"),
+      h("div", { class: "grid two" },
+        h("div", {},
+          h("p", {}, h("strong", {}, "Now: "), h("a", { href: `#/l/${next.moduleId}/${next.id}` }, next.title)),
+          partsBar(parts),
+          h("p", { class: "muted" }, `${parts.filter((p) => p.done).length} of ${parts.length} parts done · ~${formatMinutes(minutesLeft(parts))} left in this lesson`,
+            part ? ` · next: ${part.label}` : ""),
+          h("p", {}, h("strong", {}, `${mod.title}: `), `${Math.round((1 - work.left / (work.total || 1)) * 100)}% done`),
+          meter(1 - work.left / (work.total || 1), `${mod.title} progress`),
+          h("p", { class: "muted" }, `About ${formatMinutes(work.left)} left, including the quiz, No Hands checkpoint, and project. At ${formatMinutes(perDay)} a day: ${finish.days} study days, around ${finish.date}.`),
+          behindDays > 0 ? h("p", { class: "alert warn" },
+            `The original roadmap had ${next.title.split(" ")[0]} in ${planned.label} (${shortDate(planned.start)} to ${shortDate(planned.end)}), so you're about ${weeksText(behindDays)} behind it. `,
+            "The \"This week\" list below still follows the original plan; use Today's plan instead.") : null),
+        h("div", {},
+          h("p", {}, h("label", {}, h("strong", {}, "Today's plan "), "for ", daily)),
+          plan.length ? h("ol", { class: "day-plan" }, plan.map((it) => h("li", {},
+            it.lessonId ? h("a", { href: `#/l/${mod.id}/${it.lessonId}` }, it.lessonTitle.split(" ")[0]) : h("a", { href: `#/m/${mod.id}` }, "Wrap-up"),
+            ` ${it.label}`, h("span", { class: "muted" }, ` · ${it.minutes} min${it.start ? " (start it; finish next time)" : ""}`))))
+            : h("p", { class: "muted" }, "Nothing left in this module. Head to the next one."),
+          h("p", { class: "muted" }, "Parts are taken in order. Times are estimates: if a part runs long, just carry on from it tomorrow."))));
+  };
+  draw();
+  return card;
+}
+
+const shortDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const weeksText = (days) => { const w = Math.max(1, Math.round(days / 7)); return w === 1 ? "1 week" : `${w} weeks`; };
 
 function radarFor(curriculum, lessons) {
   const el = h("div", {});
@@ -96,13 +145,23 @@ export async function renderModule(root, curriculum, moduleId) {
   const unlocked = store.moduleUnlocked(curriculum, moduleId);
   if (!unlocked) root.append(h("div", { class: "alert warn" }, "🔒 Locked: pass the previous module's mastery quiz (80%) to unlock."));
   root.append(h("p", {}, mod.summary));
+  const metas = {};
+  await Promise.all(mod.lessons.map(async (id) => {
+    try { metas[id] = await loadJSON(`${mod.base}/${mod.lessonDirs[id]}/lesson.json`); } catch { /* listed below as not available */ }
+  }));
+  const work = moduleWork(mod, metas);
+  const masteredCount = mod.lessons.filter((id) => store.getState().lessons[id]?.masteredAt).length;
+  root.append(section("Your progress",
+    meter(1 - work.left / (work.total || 1), "Module progress"),
+    h("p", {}, h("strong", {}, `${Math.round((1 - work.left / (work.total || 1)) * 100)}% done`),
+      ` · ${masteredCount} of ${mod.lessons.length} lessons mastered · about ${formatMinutes(work.left)} of work left (of ${formatMinutes(work.total)})`),
+    h("p", { class: "muted" }, `At ${dailyMinutes()} min a day that's ${finishDate(work.left, dailyMinutes()).days} study days. `,
+      h("a", { href: "#/" }, "Change your daily time on the dashboard."))));
   const lessonList = h("ol", { class: "lesson-list" });
   let allMastered = true;
   for (const [i, id] of mod.lessons.entries()) {
-    let meta;
-    try {
-      meta = await loadJSON(`${mod.base}/${mod.lessonDirs[id]}/lesson.json`);
-    } catch {
+    const meta = metas[id];
+    if (!meta) {
       allMastered = false;
       lessonList.append(h("li", { class: "locked" }, h("span", { class: "state" }, "·"), `${mod.lessonTitles?.[id] || id} (not available yet)`));
       continue;
@@ -111,10 +170,14 @@ export async function renderModule(root, curriculum, moduleId) {
     const mastered = Boolean(rec && rec.masteredAt);
     if (!mastered) allMastered = false;
     const open = store.lessonUnlocked(curriculum, mod, i);
+    const parts = lessonParts(meta);
+    const left = minutesLeft(parts);
+    const started = !mastered && parts.some((p) => p.count > 0);
     lessonList.append(h("li", { class: mastered ? "mastered" : open ? "open" : "locked" },
       h("span", { class: "state" }, mastered ? "✓" : open ? "○" : "🔒"),
       open ? h("a", { href: `#/l/${moduleId}/${id}` }, meta.title) : h("span", {}, meta.title),
-      h("span", { class: "muted" }, ` · ${meta.minutes} min`)));
+      h("span", { class: "muted" }, mastered ? ` · ${meta.minutes} min · done` : started ? ` · ~${left} of ${meta.minutes} min left` : ` · ${meta.minutes} min`),
+      started ? partsBar(parts) : null));
   }
   const quiz = store.getState().quizzes[moduleId];
   root.append(section("Lessons", lessonList));

@@ -132,6 +132,17 @@ export function updateLesson(id, patch) {
   save();
 }
 
+// Progress-only marks (not needed for mastery): field is "examplesRun" or "vizUsed".
+// Returns true the first time an item is marked.
+export function markLessonItem(lessonId, field, itemId) {
+  const rec = lessonRecord(lessonId);
+  rec[field] = rec[field] || {};
+  if (rec[field][itemId]) return false;
+  rec[field][itemId] = true;
+  save();
+  return true;
+}
+
 export function saveCode(lessonId, slot, code) {
   lessonRecord(lessonId).code[slot] = code;
   save();

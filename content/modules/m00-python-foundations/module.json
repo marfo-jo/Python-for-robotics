@@ -30,8 +30,10 @@
     "m00.l12": "0.12 Debugging like a technician"
   },
   "quiz": "quiz.json",
+  "quizMinutes": 30,
   "project": {
     "title": "NMEA log analyzer",
+    "minutes": 240,
     "brief": "project/brief.md",
     "starter": "project/starter.py",
     "tests": "project/test_project.py",
