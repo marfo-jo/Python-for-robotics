@@ -146,6 +146,26 @@ Kept on purpose: the GPS route (the one bold element), check marks as status, an
 
 Verified: the UI self-test, the full Pyodide self-test, and `verify.py` all pass, and every lesson renders the same number of editors as before (9 to 11 each). Checked by hand at desktop width.
 
+### Design blend (2026-11-29): datasheet palette and type, GPS-track layout
+
+The learner liked both the datasheet version (warm black, orange accents, IBM Plex, the orange/green/amber code colors) and the GPS-track version, and asked for the best of both without the template look.
+
+- **Kept from the datasheet:**
+  - The warm-black dark theme (`#121211`), with the warm-paper light theme as its pair.
+  - IBM Plex Sans for text and IBM Plex Mono for code.
+  - The dark ink code panel with orange keywords, sage-green strings, and amber numbers.
+- **Kept from the GPS-track version:**
+  - The route as the one bold element.
+  - Sentence-case, plain-English copy.
+  - Calm panels and the folded sidebar.
+  - Nothing from the datasheet's template chrome: no all-caps mono labels, no § or Fig. numbering, no middle-dot strings.
+- **New: each accent has one job:**
+  - **Orange `#ff5a1f`:** you are here, or the next step. That's the robot, the current lesson, the next part, the Continue button (dark text on orange), the traced code line, and the active sidebar edge.
+  - **Green `#6cc788`, or `#1f7a3a` on paper:** done. The finished route and waypoints, mastered lessons, finished parts, passed tests.
+  - **Amber `#e8c060`, or `#b7860b` on paper:** the goal and cautions. The finish flag, the behind-schedule note, warnings.
+- **Review against the skill:** "near-black with one bright accent" is on its list of defaults, but the learner asked for it, and the skill says the brief wins. The three-role system and the route are what make it specific to this course.
+- **Verified:** the UI self-test, the full Pyodide self-test, and `verify.py` all pass. Checked by hand in dark (dashboard, lesson trace) and light themes.
+
 ### Not yet verified (needs the learner's VM or hardware)
 
 - [ ] C1/C2: run `bash local/c-embedded/check.sh` in the Ubuntu VM on the answer-key files. They pass the avr-gcc syntax check, but no output has been checked yet. Two outputs assume gcc 11 behavior: int16 wraparound and `__STDC_VERSION__ = 201112`.
