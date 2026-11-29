@@ -15,7 +15,7 @@ version only deliberately, then re-run `python tools/browser_selftest.py`.
 | marked | 12.0.2 | cdnjs | Markdown rendering |
 | DOMPurify | 3.1.6 | cdnjs | HTML sanitizing |
 | KaTeX | 0.16.11 | cdnjs | math (`$$…$$` and `\( … \)` only) |
-| IBM Plex Sans + Plex Mono | Google Fonts css2 (not versioned; families are stable) | fonts.googleapis.com | UI and code typefaces (approved by the learner 2026-11-29) |
+| Atkinson Hyperlegible Next + Atkinson Hyperlegible Mono | Google Fonts css2 (not versioned; families are stable) | fonts.googleapis.com | text and code typefaces, chosen for unambiguous 0/O and l/1/I (web fonts approved by the learner 2026-11-29) |
 | @anthropic-ai/sdk | 0.133.0 | cdn.jsdelivr.net/npm/…/+esm | optional AI tutor (loaded only when enabled) |
 
 Local verification environment (conda `robotics-course`, checked 2026-10-28):

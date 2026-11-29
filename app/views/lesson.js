@@ -1,7 +1,7 @@
 // Lesson page: prose with embedded worked examples, predict-the-output
 // questions, interactive visuals, the graded challenge, find-the-bug, and
 // explain-it-back, followed by the mastery checklist.
-import { h, clear, button, toast, icon } from "../ui.js";
+import { h, clear, button, toast } from "../ui.js";
 import { renderInto } from "../md.js";
 import { createEditor } from "../editor.js";
 import { loadLesson, loadModule, loadText } from "../content.js";
@@ -35,12 +35,10 @@ export async function renderLesson(root, curriculum, moduleId, lessonId) {
   const tutorCtx = () => ({ lessonTitle: lesson.title, objectives: lesson.objectives });
 
   const header = h("header", { class: "lesson-head" },
-    h("div", { class: "crumbs" }, h("a", { href: `#/m/${moduleId}` }, mod.title), h("span", {}, "/"), h("span", {}, `Lesson ${index + 1} of ${mod.lessons.length}`)),
+    h("div", { class: "crumbs" }, h("a", { href: `#/m/${moduleId}` }, mod.title), `, lesson ${index + 1} of ${mod.lessons.length}`),
     h("h1", {}, lesson.title),
-    h("div", { class: "chips" },
-      h("span", { class: "chip" }, icon("clock"), `About ${lesson.minutes} min`),
-      h("span", { class: "chip" }, icon("target"), "Mastery: predict, challenge, bug, explain")),
-    h("div", { class: "objectives" }, h("strong", {}, "You will be able to"),
+    h("p", { class: "meta" }, `About ${lesson.minutes} minutes. To master it, attempt every prediction, pass the challenge, fix the bug, and explain it back.`),
+    h("div", { class: "objectives" }, h("strong", {}, "By the end you can"),
       h("ul", {}, lesson.objectives.map((o) => h("li", {}, o)))),
     lesson.whereYouSawThis ? h("div", { class: "where" }, h("strong", {}, "Where you saw this: "),
       `${lesson.whereYouSawThis.course}: ${lesson.whereYouSawThis.topic}`) : null);
@@ -283,9 +281,9 @@ function renderProgress(bar, plan, lesson, jump) {
       h("span", {}, `${parts.filter((p) => p.done).length} of ${parts.length} parts done`),
       h("span", {}, next ? `~${formatMinutes(left)} left` : "Lesson complete ✓"),
       next ? h("a", { href: "#", onclick: (e) => { e.preventDefault(); jump(next); } },
-        `Next: ${next.label} (~${Math.round(next.minutes * (1 - next.fraction))} min) ↓`) : null));
+        `Next: ${next.label}, about ${Math.round(next.minutes * (1 - next.fraction))} min`) : null));
   clear(plan).append(
-    h("strong", {}, "Time plan "), h("span", { class: "muted" }, "(estimates; click a part to jump to it)"),
+    h("strong", {}, "Time plan "), h("span", { class: "muted" }, "Estimates. Select a part to jump to it."),
     h("table", { class: "plan-table" },
       parts.map((p) => h("tr", { class: p.done ? "done" : p === next ? "next" : "" },
         h("td", { class: "state" }, p.done ? "✓" : p === next ? "▶" : "○"),
@@ -305,13 +303,13 @@ async function renderChecklist(el, lesson, mod, moduleId, index) {
   ];
   const newlyMastered = store.markMasteredIfDone(lesson);
   if (newlyMastered) toast("Lesson mastered! Next lesson unlocked.", "ok");
-  clear(el).append(h("h2", {}, icon("target"), "Mastery checklist"),
+  clear(el).append(h("h2", {}, "Mastery checklist"),
     h("ul", { class: "checklist" }, items.map(([label, ok]) => h("li", { class: ok ? "done" : "" }, ok ? "✓ " : "○ ", label))));
   if (rec.masteredAt) {
     const next = mod.lessons[index + 1];
     el.append(h("div", { class: "alert ok" }, "Mastered. ",
-      next ? h("a", { href: `#/l/${moduleId}/${next}`, class: "btn primary" }, "Next lesson →")
-        : h("a", { href: `#/quiz/${moduleId}`, class: "btn primary" }, "Take the module mastery quiz →")));
+      next ? h("a", { href: `#/l/${moduleId}/${next}`, class: "btn primary" }, "Start the next lesson")
+        : h("a", { href: `#/quiz/${moduleId}`, class: "btn primary" }, "Take the module mastery quiz")));
   }
 }
 

@@ -101,31 +101,25 @@ Learner request: there was no progress bar, and the only time guidance was a sin
 - **Verified:** the UI self-test adds 5 checks: the dashboard card and today's plan, the module meter, the lesson bar and time plan, and the lesson page fitting a 375px width. The full UI self-test passes, and `verify.py` passes 672/672. Checked by hand in the browser (desktop and phone width) with progress matching the learner's.
 - **Open question for the learner:** the roadmap in `curriculum.json` and PLAN.md still has the original dates. Module S and Module 1 (planned for W3 to W5) aren't built yet.
 
-### UI redesign (2026-11-29): engineering-datasheet identity
+### UI redesign (2026-11-29): lab bench, GPS track
 
-Learner feedback: the site looked bare. A first restyle (indigo/cyan gradients, glows, glass, gradient text, pill chips, icon tiles, a progress ring) still read as generic "AI template" design, so it was replaced the same day with a deliberate identity.
+Learner feedback: the original site looked bare. Two restyles the same day were rejected or replaced:
+- The first (indigo/cyan gradients, glows, glass, pill chips, icon tiles, a ring) read as "AI slop".
+- The second (an engineering datasheet: hairline rules, mono all-caps labels, numbered sections, near-black with one orange accent) still matched the clichés listed in Anthropic's frontend-design skill.
 
-- **Identity:** an engineering datasheet.
-  - Warm paper (#f3f1ec) and ink (#141414), with a near-black dark theme.
-  - Hairline rules instead of shadows, and 3 to 6px radii.
-  - One signal color, safety orange (#ff5a1f, or #c2410c for text), used only for "current" and "next".
-  - Code is set on dark ink in both themes with a restrained palette: keywords orange, strings sage, numbers amber.
-  - No gradients, glows, blur, emoji, or page animations.
-- **Type:** IBM Plex Sans for text and IBM Plex Mono for labels, numbers, and code, from Google Fonts (approved by the learner; listed in `vendor/VERSIONS.md`). Labels are mono uppercase, like datasheet captions.
-- **Dashboard:** a header with the lesson name, a mono eyebrow, the part bar, and actions. On the right, the module percentage as a large mono figure plus a 12-cell lesson strip (done in ink, current in orange; each cell links to its lesson). Below that: a stat strip divided by rules, Today's plan as a numbered list, and tracks as table rows.
-- **Module page:** the same header and lesson strip. The lesson list is a ruled table.
-- **Lesson page:**
-  - Sections are numbered (§ 01, § 02…) and blocks are numbered (Fig. 01, Fig. 02…).
-  - Objectives are numbered rows, and "Where you saw this" is an orange-ruled note.
-  - The progress bar is a full-width sticky strip under the top bar.
-  - The time plan is a ruled table: finished parts are struck through, and the next part is marked in orange.
-- **Shell:** a square logo mark (ink with an orange core) and a matching favicon. The sidebar uses mono module codes (M0, S, M1…), an orange left rule for the active item, and an orange square for the current lesson.
-- **Kept from the first pass:**
-  - The fix for the stray "null" above every exercise editor.
-  - The phone fixes.
-  - The selftest check that no "null" text leaks into any lesson.
+The learner asked for skills to improve the work. That skill was safety-checked (it's a single markdown file with no scripts, hooks, or connectors) and offered to the learner for install. This version follows its process: write a plan grounded in the subject, review it against the defaults, then build and critique from screenshots.
+
+- **Plan:**
+  - **Color:** aluminum lab-bench grey `#EBEEF1`, white panels, navy ink `#13233A`, and highlighter yellow `#F5C400`. Green and red are used only for pass and fail.
+  - **Type:** Atkinson Hyperlegible Next for text and Atkinson Hyperlegible Mono for code, from Google Fonts (approved). The Braille Institute designed them so 0/O and l/1/I can't be confused, which matters for reading NMEA strings.
+  - **The one bold element:** progress as a GPS track (`gpsTrack()` in `pages.js`). Module 0's 12 lessons are waypoints on a route over a faint map grid, with a start pad and a finish flag for the quiz and project. Finished legs are solid, the rest dotted, and a robot marker sits at the current lesson. Every waypoint links to its lesson. On the dashboard the finished route draws in once on load; that's the only page animation, and reduced motion turns it off.
+  - **Everything else is quiet:** sentence-case labels, plain-English copy, light code panels, and yellow only for "current" (the robot, the current lesson, the next part, today's first step, and the traced code line, which looks highlighted).
+- **Removed:** all-caps mono labels, middle-dot meta strings, "→"/"↓" on links and buttons, §/Fig. numbering, stat tiles, the big percentage figure, the lesson strip, gradient text, and per-section fade-ups. Numbering is kept only where the content really is a sequence (the lesson list and today's steps).
+- **Copy:** the dashboard header is the lesson name plus one sentence saying what's next. The stats are now a sentence ("You've mastered 7 of 12 lessons… 0 review cards are due.").
+- **Phones:** the track keeps a readable size, scrolls sideways, and opens centered on the robot.
+- **Bug fixed during the review:** a CSS animation on the robot's SVG `<g>` replaced its `transform` attribute, which would have flashed the robot at the top-left corner. The animation now runs on an inner group.
 - **Verified:**
-  - The UI self-test passes, including the ligature checks (both themes), the 375px phone width, and the progress checks, which now look for the lesson strip.
+  - The UI self-test passes, including the ligature checks (both themes), the 375px phone width, and the progress checks, which now look for the track's 12 waypoints and the robot.
   - The full Pyodide self-test passes, and `verify.py` passes.
   - Checked by hand in light and dark themes, at desktop and phone widths.
 

@@ -43,67 +43,113 @@ export async function renderDashboard(root, curriculum) {
   const work = mod ? moduleWork(mod, metas) : null;
   const moduleDone = work ? 1 - work.left / (work.total || 1) : 1;
 
-  // Header: where you are and one button to keep going.
+  // Header: where you are, one button to keep going, and the route so far.
   const parts = next ? lessonParts(lessons[next.id] || next) : [];
   const part = parts.find((p) => !p.done);
   const [, num = "", name = next?.title || ""] = /^(\d+\.\d+)\s+(.*)$/.exec(next?.title || "") || [];
-  root.append(h("section", { class: "hero" },
-    h("div", {},
-      h("div", { class: "eyebrow" }, next ? `Continue · ${mod.title.split(":")[0]} · Lesson ${num}` : "All caught up"),
-      next ? [
-        h("h1", {}, name),
-        h("p", { class: "lead" }, part ? `Next up: ${part.label}. About ${formatMinutes(minutesLeft(parts))} left in this lesson.` : "Every part is done. Finish the mastery checklist to unlock the next lesson."),
-        partsBar(parts),
-        h("div", { class: "row" },
-          h("a", { class: "btn primary big", href: `#/l/${next.moduleId}/${next.id}` }, icon("play"), "Continue lesson"),
-          h("a", { class: "btn big", href: "#/review?tired=1", title: "Review queue plus one small drill. Keeps your streak alive." }, "Tired day · 30 min")),
-      ] : [
-        h("h1", {}, "All available lessons mastered"),
-        h("p", { class: "lead" }, "Take the module mastery quiz, then the next module opens."),
-      ]),
-    mod ? moduleFigure(mod, moduleDone, `${mod.title.split(":")[0]} complete`, next?.id) : null));
-
-  // Stat tiles.
   const masteredCount = Object.values(st.lessons).filter((r) => r.masteredAt).length;
-  const stat = (href, ico, tone, value, label) => h(href ? "a" : "div", { class: "stat", href: href || false, style: `--tone:${tone}` },
-    h("span", { class: "stat-ico" }, icon(ico)), h("div", {}, h("div", { class: "stat-value" }, value), h("div", { class: "stat-label" }, label)));
-  root.append(h("div", { class: "stats" },
-    stat(null, "flame", "#f97316", String(store.currentStreak()), `Day streak · best ${st.streak.best || 0}`),
-    stat(mod ? `#/m/${mod.id}` : null, "target", "var(--ok)", `${masteredCount} / ${Object.keys(lessons).length}`, "Lessons mastered"),
-    stat(null, "clock", "var(--accent)", work ? formatMinutes(work.left) : "0 min", "Left in this module"),
-    stat("#/review", "review", "var(--accent-2)", String(due), due === 1 ? "Review card due" : "Review cards due")));
+  const streak = store.currentStreak();
+  root.append(h("section", { class: "hero" },
+    h("div", { class: "hero-top" },
+      h("div", {},
+        next ? [
+          h("h1", {}, name),
+          h("p", { class: "lead" }, `Lesson ${num} of ${mod.title.split(":")[0]}. `,
+            part ? `Next part: ${part.label.toLowerCase()}, with about ${formatMinutes(minutesLeft(parts))} left in the lesson.` : "Every part is done. Finish the mastery checklist to open the next lesson."),
+        ] : [
+          h("h1", {}, "All available lessons mastered"),
+          h("p", { class: "lead" }, "Take the module mastery quiz, then the next module opens."),
+        ]),
+      next ? h("div", { class: "row" },
+        h("a", { class: "btn primary big", href: `#/l/${next.moduleId}/${next.id}` }, "Continue lesson"),
+        h("a", { class: "btn big", href: "#/review?tired=1", title: "Review queue plus one small drill. Keeps your streak alive." }, "Tired? Do 30 minutes of review")) : null),
+    mod ? gpsTrack(curriculum, mod, next?.id, { animate: true }) : null,
+    mod ? h("p", { class: "hero-summary" },
+      `You've mastered ${masteredCount} of ${mod.lessons.length} lessons in ${mod.title.split(":")[0]} and studied ${streak} day${streak === 1 ? "" : "s"} in a row (your best is ${st.streak.best || 0}). `,
+      `About ${formatMinutes(work.left)} of the module is left. `,
+      h("a", { href: "#/review" }, due === 1 ? "1 review card is due." : `${due} review cards are due.`)) : null));
 
   if (next) root.append(progressCard(curriculum, next, mod, work, today));
 
   root.append(h("div", { class: "grid two" },
-    h("section", { class: "card" }, h("h2", {}, icon("flag"), week ? `This week · ${week.label}` : "This week"),
+    h("section", { class: "card" }, h("h2", {}, week ? `This week (${week.label}, original plan)` : "This week"),
       week ? h("div", { class: "this-week" }, h("ul", {}, week.focus.map((f) => h("li", {}, f)))) : h("p", { class: "muted" }, "No roadmap week covers today."),
-      h("p", {}, h("a", { href: "#/review" }, `Review queue: ${due} due`))),
-    h("section", { class: "card" }, h("h2", {}, icon("layers"), "Skills radar"), radarFor(curriculum, lessons),
+      null),
+    h("section", { class: "card" }, h("h2", {}, "Skills radar"), radarFor(curriculum, lessons),
       h("p", { class: "muted" }, "Grows as you master lessons. Each axis is measured against the full curriculum, so early on it should look small."))));
 
   const resume = store.resumeReadySkills(curriculum);
-  root.append(h("section", { class: "card" }, h("h2", {}, icon("briefcase"), "Resume-ready skills"),
+  root.append(h("section", { class: "card" }, h("h2", {}, "Resume-ready skills"),
     resume.length ? h("ul", {}, resume.map((s) => h("li", {}, s)))
       : h("p", { class: "muted" }, "Nothing yet. A skill appears here only after you pass its module's mastery quiz AND its No Hands checkpoint.")));
 
-  root.append(h("section", { class: "card" }, h("h2", {}, icon("book"), "Tracks"),
+  root.append(h("section", { class: "card" }, h("h2", {}, "Tracks"),
     h("ul", { class: "tracklinks" }, curriculum.tracks.map((t) =>
-      h("li", {}, h("a", { href: `#/t/${t.id}` }, h("strong", {}, icon({ c: "chip", interview: "briefcase" }[t.id] || "flag"), t.title), h("span", { class: "muted" }, t.summary)))))));
+      h("li", {}, h("a", { href: `#/t/${t.id}` }, h("strong", {}, t.title), h("span", { class: "muted" }, t.summary)))))));
 }
 
-// Big percentage plus one cell per lesson (done, current, or to do).
-function moduleFigure(mod, fraction, caption, currentId) {
+// The module's lessons as GPS waypoints on a route (Module 0's data is GPS
+// fixes). Finished legs are solid, the rest dotted, and a robot marker sits at
+// the current lesson. With animate, the finished route draws in once on load.
+function gpsTrack(curriculum, mod, currentId, { animate = false } = {}) {
   const st = store.getState();
-  return h("div", { class: "hero-figure" },
-    h("div", { class: "figure-num" }, String(Math.round(fraction * 100)), h("small", {}, "%")),
-    h("div", { class: "label figure-cap" }, caption),
-    h("div", { class: "lesson-strip", style: `--n:${mod.lessons.length}`, role: "list", "aria-label": "Lessons in this module" },
-      mod.lessons.map((id, i) => {
-        const cls = st.lessons[id]?.masteredAt ? "done" : id === currentId ? "current" : "";
-        const title = `${mod.lessonTitles?.[id] || id}${cls === "done" ? " (mastered)" : cls === "current" ? " (current)" : ""}`;
-        return h("a", { class: cls, href: `#/l/${mod.id}/${id}`, title, role: "listitem", "aria-label": title }, String(i + 1));
-      })));
+  const n = mod.lessons.length;
+  const W = 1000, X0 = 60, X1 = 880;
+  const pts = mod.lessons.map((_, i) => {
+    const x = X0 + (i * (X1 - X0)) / Math.max(n - 1, 1);
+    const y = 130 + 34 * Math.sin(i * 0.85 + 0.4) + 12 * Math.cos(i * 1.9);
+    return [Math.round(x), Math.round(y)];
+  });
+  // Catmull-Rom through the waypoints, as cubic Beziers.
+  const path = (p) => p.map((pt, i) => {
+    if (i === 0) return `M${pt[0]},${pt[1]}`;
+    const a = p[i - 2] || p[i - 1], b = p[i - 1], c = pt, d = p[i + 1] || pt;
+    const c1 = [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6];
+    const c2 = [c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6];
+    return `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${c[0]},${c[1]}`;
+  }).join(" ");
+  let cur = mod.lessons.indexOf(currentId);
+  if (cur < 0) cur = mod.lessons.filter((id) => st.lessons[id]?.masteredAt).length - 1;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const wps = mod.lessons.map((id, i) => {
+    const done = Boolean(st.lessons[id]?.masteredAt);
+    const open = store.lessonUnlocked(curriculum, mod, i);
+    const title = mod.lessonTitles?.[id] || id;
+    const label = (/^(\d+\.\d+)/.exec(title) || [, String(i + 1)])[1];
+    const [x, y] = pts[i];
+    const inner = `<title>${esc(title)}${done ? " (mastered)" : i === cur ? " (current)" : open ? "" : " (locked)"}</title>
+      <circle cx="${x}" cy="${y}" r="${i === cur ? 0 : 7}"/><text x="${x}" y="${y + 30}">${esc(label)}</text>`;
+    return open ? `<a class="wp ${done ? "done" : ""}" href="#/l/${mod.id}/${id}">${inner}</a>` : `<g class="wp">${inner}</g>`;
+  }).join("");
+  const name = cur >= 0 ? (mod.lessonTitles?.[mod.lessons[cur]] || "").replace(/^\d+\.\d+\s+/, "") : "";
+  const robot = cur >= 0 ? (() => {
+    const [x, y] = pts[cur];
+    return `<g transform="translate(${x} ${y - 4})"><g class="robot">
+      <text class="robot-label" y="-44">${esc(name)}</text>
+      <line class="robot-mast" x1="0" y1="-20" x2="0" y2="-27"/><circle class="robot-eye" cx="0" cy="-29" r="2.6"/>
+      <rect class="robot-body" x="-17" y="-20" width="34" height="26" rx="8"/>
+      <circle class="robot-eye" cx="-6.5" cy="-7" r="2.8"/><circle class="robot-eye" cx="6.5" cy="-7" r="2.8"/></g></g>`;
+  })() : "";
+  // Start pad before the first waypoint, finish flag (quiz and project) after the last.
+  const [sx, sy] = [16, pts[0][1]], [fx, fy] = [960, pts[n - 1][1]];
+  const ends = `<path class="route-todo" d="M${pts[n - 1][0]},${pts[n - 1][1]} L${fx},${fy}"/>
+    <path class="route-lead" d="M${sx},${sy} L${pts[0][0]},${pts[0][1]}"/>
+    <g class="track-start"><rect x="${sx - 9}" y="${sy - 9}" width="18" height="18" rx="3"/><text x="${sx}" y="${sy - 18}">Start</text></g>
+    <g class="track-finish"><line x1="${fx}" y1="${fy}" x2="${fx}" y2="${fy - 38}"/><path d="M${fx},${fy - 38} l22,7 l-22,7 z"/>
+      <text x="${fx}" y="${fy + 30}">Quiz and project</text></g>`;
+  const done = cur > 0 ? `<path class="route-done" pathLength="1" d="${path(pts.slice(0, cur + 1))}"${animate ? "" : ' style="animation:none"'}/>` : "";
+  // On narrow screens the map keeps a readable size and scrolls sideways, starting at the robot.
+  const map = h("div", { class: "track-map", html: `<svg viewBox="0 0 ${W} 230" role="img" aria-label="Lesson route for ${esc(mod.title)}">
+      <defs><pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" class="map-grid"/></pattern></defs>
+      <rect x="-20" y="0" width="${W + 40}" height="230" fill="url(#map-grid)"/>
+      <path class="route-todo" d="${path(pts)}"/>${ends}${done}${wps}${robot}</svg>` });
+  requestAnimationFrame(() => {
+    if (map.scrollWidth > map.clientWidth && cur >= 0) map.scrollLeft = (pts[cur][0] / W) * map.scrollWidth - map.clientWidth / 2;
+  });
+  return h("figure", { class: "track", "aria-label": `${mod.title}: ${Math.max(cur, 0)} of ${n} lessons behind you` },
+    map,
+    h("figcaption", { class: "track-legend" }, h("span", { class: "done" }, "Lessons behind you"), h("span", { class: "todo" }, "Still ahead"),
+      h("span", {}, "Select a waypoint to open that lesson")));
 }
 
 // Today's plan, sized to the learner's daily minutes, plus the module's pace.
@@ -119,13 +165,13 @@ function progressCard(curriculum, next, mod, work, today) {
     const planned = plannedWeek(curriculum, next.title);
     const behindDays = planned && planned.end < today ? Math.round((new Date(today) - new Date(planned.end)) / 86400000) : 0;
     clear(card).append(
-      h("h2", {}, icon("clock"), "Today's plan"),
+      h("h2", {}, "Today's plan"),
       h("div", { class: "grid two" },
         h("div", {},
           h("p", {}, h("label", {}, "I can study ", daily, " today")),
           plan.length ? h("ol", { class: "day-plan" }, plan.map((it) => h("li", {},
             it.lessonId ? h("a", { href: `#/l/${mod.id}/${it.lessonId}` }, it.lessonTitle.split(" ")[0]) : h("a", { href: `#/m/${mod.id}` }, "Wrap-up"),
-            ` ${it.label}`, h("span", { class: "muted" }, ` · ${it.minutes} min${it.start ? " (start it; finish next time)" : ""}`))))
+            ` ${it.label}`, h("span", { class: "muted" }, `, ${it.minutes} min${it.start ? " (start it today, finish it next time)" : ""}`))))
             : h("p", { class: "muted" }, "Nothing left in this module. Head to the next one."),
           h("p", { class: "muted" }, "Parts are taken in order. Times are estimates: if a part runs long, just carry on from it tomorrow.")),
         h("div", {},
@@ -171,32 +217,28 @@ async function nextLesson(curriculum) {
 
 export async function renderModule(root, curriculum, moduleId) {
   const mod = await loadModule(moduleId);
-  const [eyebrow, name] = mod.title.includes(":") ? mod.title.split(/:\s*/) : ["Module", mod.title];
   if (!mod.ready) {
-    root.append(h("section", { class: "hero" }, h("div", {}, h("div", { class: "eyebrow" }, icon("layers"), eyebrow), h("h1", {}, name))));
+    root.append(h("section", { class: "hero" }, h("h1", {}, mod.title)));
     root.append(h("div", { class: "card" }, h("p", {}, mod.summary || ""), h("p", { class: "muted" }, `Coming soon. Planned for ${mod.planned || "a later session"}.`)));
     return;
   }
   const unlocked = store.moduleUnlocked(curriculum, moduleId);
-  if (!unlocked) root.append(h("div", { class: "alert warn" }, "🔒 Locked: pass the previous module's mastery quiz (80%) to unlock."));
+  if (!unlocked) root.append(h("div", { class: "alert warn" }, "Locked. Pass the previous module's mastery quiz (80%) to open it."));
   const metas = {};
   await Promise.all(mod.lessons.map(async (id) => {
     try { metas[id] = await loadJSON(`${mod.base}/${mod.lessonDirs[id]}/lesson.json`); } catch { /* listed below as not available */ }
   }));
   const work = moduleWork(mod, metas);
   const masteredCount = mod.lessons.filter((id) => store.getState().lessons[id]?.masteredAt).length;
+  const current = mod.lessons.find((id, i) => !store.getState().lessons[id]?.masteredAt && store.lessonUnlocked(curriculum, mod, i));
   root.append(h("section", { class: "hero" },
-    h("div", {},
-      h("div", { class: "eyebrow" }, icon("layers"), eyebrow),
-      h("h1", {}, name),
-      h("p", { class: "lead" }, mod.summary),
-      h("div", { class: "chips" },
-        h("span", { class: "chip" }, icon("target"), `${masteredCount} of ${mod.lessons.length} lessons mastered`),
-        h("span", { class: "chip" }, icon("clock"), `~${formatMinutes(work.left)} left of ${formatMinutes(work.total)}`),
-        h("span", { class: "chip" }, icon("flame"), `${finishDate(work.left, dailyMinutes()).days} study days at ${dailyMinutes()} min/day`)),
-      h("p", { class: "muted" }, h("a", { href: "#/" }, "Change your daily time on the dashboard."))),
-    moduleFigure(mod, 1 - work.left / (work.total || 1), "of this module done",
-      mod.lessons.find((id, i) => !store.getState().lessons[id]?.masteredAt && store.lessonUnlocked(curriculum, mod, i)))));
+    h("h1", {}, mod.title),
+    h("p", { class: "lead" }, mod.summary),
+    gpsTrack(curriculum, mod, current),
+    h("p", { class: "hero-summary" },
+      `${masteredCount} of ${mod.lessons.length} lessons mastered. About ${formatMinutes(work.left)} of ${formatMinutes(work.total)} left, `,
+      `which is ${finishDate(work.left, dailyMinutes()).days} study days at ${dailyMinutes()} minutes a day. `,
+      h("a", { href: "#/" }, "Change your daily time on the dashboard."))));
   const lessonList = h("ol", { class: "lesson-list" });
   let allMastered = true;
   for (const [i, id] of mod.lessons.entries()) {
@@ -216,15 +258,15 @@ export async function renderModule(root, curriculum, moduleId) {
     lessonList.append(h("li", { class: mastered ? "mastered" : open ? "open" : "locked" },
       h("span", { class: "state" }, mastered ? icon("check") : open ? String(i + 1) : icon("lock")),
       open ? h("a", { href: `#/l/${moduleId}/${id}` }, meta.title) : h("span", {}, meta.title),
-      h("span", { class: "muted" }, mastered ? ` · ${meta.minutes} min · done` : started ? ` · ~${left} of ${meta.minutes} min left` : ` · ${meta.minutes} min`),
+      h("span", { class: "muted" }, mastered ? `, done (${meta.minutes} min)` : started ? `, about ${left} of ${meta.minutes} min left` : ` · ${meta.minutes} min`),
       started ? partsBar(parts) : null));
   }
   const quiz = store.getState().quizzes[moduleId];
-  root.append(h("section", { class: "card" }, h("h2", {}, icon("book"), "Lessons"), lessonList));
+  root.append(h("section", { class: "card" }, h("h2", {}, "Lessons"), lessonList));
   root.append(section("Prove mastery",
     h("ul", { class: "checklist" },
       h("li", {}, allMastered ? h("a", { href: `#/quiz/${moduleId}` }, "Mastery quiz") : "🔒 Mastery quiz (master every lesson first)",
-        quiz ? h("span", { class: "muted" }, ` · best ${quiz.best}%${quiz.passed ? " ✓ passed" : ""}`) : null),
+        quiz ? h("span", { class: "muted" }, `, best ${quiz.best}%${quiz.passed ? ", passed" : ""}`) : null),
       mod.noHands ? h("li", {}, allMastered ? h("a", { href: `#/nohands/${moduleId}` }, "No Hands checkpoint") : "🔒 No Hands checkpoint",
         store.getState().noHands[moduleId]?.passed ? " ✓ passed" : "") : null,
       mod.project ? h("li", {}, allMastered ? h("a", { href: `#/project/${moduleId}` }, `Module project: ${mod.project.title}`) : `🔒 Module project: ${mod.project.title}`,
